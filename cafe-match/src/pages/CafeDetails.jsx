@@ -1,0 +1,32 @@
+import { useState } from 'react'
+import { useNavigate, useParams, Link } from 'react-router-dom'
+import { Clock, ExternalLink, Globe, Heart, MapPin, Phone, PlugZap, Star, Trees, Wifi, Car, Dog, Snowflake } from 'lucide-react'
+import { useCafes } from '../context/CafeContext'
+import { useAuth } from '../context/AuthContext'
+import { useFavorites } from '../context/FavoritesContext'
+import { MapPanel } from '../components/MapPanel'
+import { CafeCard } from '../components/CafeCard'
+import { seededReviews } from '../data/fallbackCafes'
+import { readStorage, writeStorage, storageKeys } from '../services/storageService'
+
+const icons = { 'Wi-Fi':Wifi, 'Power outlets':PlugZap, 'Outdoor seating':Trees, Parking:Car, 'Pet friendly':Dog, 'Air conditioning':Snowflake }
+
+export default function CafeDetails() {
+  const { id } = useParams(); const { cafes, loading } = useCafes(); const { user } = useAuth(); const { favorites,toggleFavorite } = useFavorites(); const navigate=useNavigate()
+  const cafe=cafes.find((item)=>item.id===id); const [reviews,setReviews]=useState(()=>readStorage(storageKeys.reviews,[])); const [rating,setRating]=useState(5); const [text,setText]=useState('')
+  if(loading) return <div className="detail-loading"></div>
+  if(!cafe) return <div className="page-width empty-state"><h1>Cafe not found</h1><Link className="button primary" to="/discover">Return to discover</Link></div>
+  const cafeReviews=[...seededReviews,...reviews].filter((review)=>review.cafeId===id&&review.status!=='removed')
+  const displayedRating=cafeReviews.length?((cafe.rating*cafe.reviewCount+cafeReviews.reduce((sum,review)=>sum+review.rating,0))/(cafe.reviewCount+cafeReviews.length)).toFixed(1):cafe.rating
+  const similar=cafes.filter((item)=>item.id!==id&&(item.city===cafe.city||item.aesthetics.some((tag)=>cafe.aesthetics.includes(tag)))).slice(0,3)
+  function submitReview(event){event.preventDefault();if(!user){navigate('/login',{state:{from:`/cafe/${id}`}});return}const next=[...reviews,{id:`review-${Date.now()}`,cafeId:id,userId:user.id,userName:user.name,rating,text,date:new Date().toISOString().slice(0,10),status:'approved',tags:[]}];setReviews(next);writeStorage(storageKeys.reviews,next);setText('')}
+  function favorite(){if(!user)navigate('/login',{state:{from:`/cafe/${id}`}});else toggleFavorite(id)}
+  return <div className="cafe-detail">
+    <section className="detail-gallery"><img className="gallery-main" src={cafe.images[0]} alt={`${cafe.name} main interior`}/><img src={cafe.images[1]} alt={`${cafe.name} seating`}/><img src={cafe.images[2]} alt={`Coffee at ${cafe.name}`}/></section>
+    <div className="detail-header page-width"><div><p className="eyebrow">{cafe.neighborhood} · {cafe.city}</p><h1>{cafe.name}</h1><div className="detail-rating"><span><Star size={17} fill="currentColor"/> {displayedRating}</span><span>{cafe.reviewCount+cafeReviews.length} reviews</span><span>{cafe.priceRange}</span></div></div><button className={`save-detail ${favorites.includes(id)?'saved':''}`} onClick={favorite}><Heart size={19} fill={favorites.includes(id)?'currentColor':'none'}/>{favorites.includes(id)?'Saved':'Save cafe'}</button></div>
+    <div className="detail-layout page-width"><div className="detail-main"><div className="tag-row large">{cafe.tags.map((tag)=><span key={tag}>{tag}</span>)}</div><section className="detail-section"><p className="eyebrow">About this place</p><h2>A considered stop in {cafe.neighborhood}.</h2><p>{cafe.description} Profiles and descriptive claims shown here are locally authored demonstration data.</p></section><section className="detail-section"><p className="eyebrow">Facilities</p><div className="facility-grid">{cafe.facilities.map((facility)=>{const Icon=icons[facility]||Wifi;return <div key={facility}><Icon size={21}/><span>{facility}</span></div>})}</div></section><section className="recommendation-note"><div className="recommend-mark">CM</div><div><p className="eyebrow">Why CafeMatch recommends it</p><h2>A strong fit for {cafe.suitableFor[0].toLowerCase()}.</h2><p>{cafe.wifi?'Reliable Wi-Fi, ':''}{cafe.powerOutlets?'access to power, ':''}a {cafe.aesthetics[0].toLowerCase()} setting, and a {cafe.rating} community rating make this a considered choice.</p></div></section>
+      <section className="detail-section reviews-section"><div className="section-heading"><div><p className="eyebrow">Community notes</p><h2>Reviews</h2></div></div>{cafeReviews.length?<div className="review-list">{cafeReviews.map((review)=><article key={review.id}><div className="review-avatar">{review.userName.charAt(0)}</div><div><strong>{review.userName}</strong><span className="review-stars">{Array.from({length:5}).map((_,index)=><Star key={index} size={14} fill={index<review.rating?'currentColor':'none'}/>)}</span><p>{review.text}</p><small>{review.date}</small></div></article>)}</div>:<p className="muted">No reviews yet. Be the first to share a useful note.</p>}<form className="review-form" onSubmit={submitReview}><h3>Share your experience</h3><label>Rating<select value={rating} onChange={(event)=>setRating(Number(event.target.value))}>{[5,4,3,2,1].map((value)=><option key={value}>{value}</option>)}</select></label><label>Your review<textarea required minLength="10" value={text} onChange={(event)=>setText(event.target.value)} placeholder="What should another visitor know?"/></label><button className="button primary">{user?'Post review':'Sign in to review'}</button></form></section></div>
+      <aside className="detail-aside"><div className="info-block"><div><MapPin/><span><strong>{cafe.address}</strong>{cafe.city}, Nepal</span></div><div><Clock/><span><strong>Open today</strong>{cafe.openingHours}</span></div><div><Phone/><span><strong>Phone</strong>{cafe.phone}</span></div>{cafe.website&&<div><Globe/><a href={cafe.website}>Website</a></div>}</div><MapPanel cafes={[cafe]} selected={cafe} single/><a className="button primary directions" href={`https://www.google.com/maps/search/?api=1&query=${cafe.latitude},${cafe.longitude}`} target="_blank" rel="noreferrer">Get directions <ExternalLink size={16}/></a></aside></div>
+    <section className="section similar-section"><div className="section-heading"><div><p className="eyebrow">Keep exploring</p><h2>Similar cafes nearby</h2></div></div><div className="cafe-grid three">{similar.map((item)=><CafeCard key={item.id} cafe={item}/>)}</div></section>
+  </div>
+}

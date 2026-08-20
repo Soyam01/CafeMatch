@@ -23,7 +23,6 @@ export function Layout({ children }) {
       <div className="header-actions">
         <Link className="icon-link" to="/favorites" aria-label="Favorites"><Heart size={20} /></Link>
         <Link className="profile-link" to={user ? '/profile' : '/login'}><User size={18} /><span>{user ? user.name.split(' ')[0] : 'Sign in'}</span></Link>
-        {user?.role === 'admin' && <Link className="admin-link" to="/admin">Admin</Link>}
         <button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle menu">{open ? <X /> : <Menu />}</button>
       </div>
     </header>

@@ -1,6 +1,6 @@
 export const storageKeys = {
   user: 'cafematch_user', users: 'cafematch_users', favorites: 'cafematch_favorites',
-  reviews: 'cafematch_reviews', preferences: 'cafematch_preferences', admin: 'cafematch_admin_data',
+  reviews: 'cafematch_reviews', preferences: 'cafematch_preferences',
 }
 
 export function readStorage(key, fallback) {

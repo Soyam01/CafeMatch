@@ -3,24 +3,21 @@ import { createContext, useContext, useState } from 'react'
 import { readStorage, writeStorage, storageKeys } from '../services/storageService'
 
 const AuthContext = createContext(null)
-const demoUsers = [
-  { id: 'demo-user', name: 'Demo Explorer', email: 'demo@cafematch.com', password: 'password123', role: 'user' },
-  { id: 'demo-admin', name: 'CafeMatch Admin', email: 'admin@cafematch.com', password: 'admin123', role: 'admin' },
-]
+const initialUsers = []
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readStorage(storageKeys.user, null))
-  const users = () => readStorage(storageKeys.users, demoUsers)
+  const users = () => readStorage(storageKeys.users, initialUsers)
   function login(email, password) {
     const match = users().find((item) => item.email.toLowerCase() === email.toLowerCase() && item.password === password)
     if (!match) throw new Error('Email or password is incorrect.')
-    const safe = { id: match.id, name: match.name, email: match.email, role: match.role }
+    const safe = { id: match.id, name: match.name, email: match.email }
     setUser(safe); writeStorage(storageKeys.user, safe); return safe
   }
   function register(data) {
     const current = users()
     if (current.some((item) => item.email.toLowerCase() === data.email.toLowerCase())) throw new Error('An account already uses this email.')
-    const next = { ...data, id: `user-${Date.now()}`, role: 'user' }
+    const next = { ...data, id: `user-${Date.now()}` }
     writeStorage(storageKeys.users, [...current, next]); login(data.email, data.password)
   }
   function logout() { setUser(null); localStorage.removeItem(storageKeys.user) }
